@@ -1,0 +1,17 @@
+{
+  "simulated": true,
+  "deployment_id": "sim-00000000-0000-4000-8000-000000000000",
+  "store_domain": "your-store.myshopify.com",
+  "repository": "mcaffeine/shopify-theme",
+  "branch": "main",
+  "environment": "development",
+  "commit": {
+    "sha": "0123456789abcdef0123456789abcdef01234567",
+    "message": "feat(sections): add multipurpose-listing section",
+    "author": { "name": "Simulated Developer", "username": "simulated-dev" }
+  },
+  "previous_commit": "fedcba9876543210fedcba9876543210fedcba98",
+  "theme": { "id": "development-theme", "name": "Development theme", "role": "unpublished" },
+  "pipeline": { "provider": "GitHub Actions (simulated)", "run_url": null },
+  "deployed_at": "2026-11-28T06:30:00.000Z"
+}

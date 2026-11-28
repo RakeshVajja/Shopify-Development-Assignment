@@ -1,0 +1,32 @@
+{
+  "_comment": "Representative products/update payload shape (REST JSON) used for local tests. IDs are illustrative; not a captured delivery.",
+  "admin_graphql_api_id": "gid://shopify/Product/9000000000001",
+  "body_html": "<p>Deep-cleansing face wash with coffee extracts.</p>",
+  "created_at": "2026-11-20T10:00:00+05:30",
+  "handle": "coffee-face-wash-local-test",
+  "id": 9000000000001,
+  "product_type": "Face Wash",
+  "published_at": "2026-11-20T10:00:00+05:30",
+  "template_suffix": null,
+  "title": "Coffee Face Wash (local test fixture)",
+  "updated_at": "2026-11-28T10:00:00+05:30",
+  "vendor": "MCaffeine",
+  "status": "active",
+  "published_scope": "global",
+  "tags": "coffee, face",
+  "variants": [
+    {
+      "admin_graphql_api_id": "gid://shopify/ProductVariant/9100000000001",
+      "id": 9100000000001,
+      "product_id": 9000000000001,
+      "title": "Default Title",
+      "price": "349.00",
+      "compare_at_price": "399.00",
+      "sku": "MC-FW-100",
+      "inventory_quantity": 25
+    }
+  ],
+  "options": [{ "name": "Title", "values": ["Default Title"] }],
+  "images": [],
+  "image": null
+}

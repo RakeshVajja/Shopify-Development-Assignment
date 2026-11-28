@@ -1,0 +1,373 @@
+/*
+  Multipurpose listing section
+  All selectors are prefixed with `.mpl` so nothing leaks into the rest of the
+  theme. Per-instance values (columns, gap, colours) arrive as CSS custom
+  properties set inline on each section wrapper.
+*/
+
+.mpl {
+  --mpl-bg: transparent;
+  --mpl-fg: inherit;
+  --mpl-radius: 10px;
+  --mpl-muted: color-mix(in srgb, currentColor 62%, transparent);
+  --mpl-border: color-mix(in srgb, currentColor 14%, transparent);
+
+  background: var(--mpl-bg);
+  color: var(--mpl-fg);
+  padding-block: var(--mpl-pad-top, 36px) var(--mpl-pad-bottom, 36px);
+  /* Guard against any page-level horizontal overflow caused by the track. */
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/*
+  Own container instead of a theme-specific class (Dawn uses .page-width,
+  Horizon uses .section.page-width-*), so the section is portable. Uses the
+  theme's --normal-page-width when it is defined.
+*/
+.mpl__inner {
+  --mpl-gutter: 16px;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: calc(var(--normal-page-width, 1200px) + var(--mpl-gutter) * 2);
+  margin-inline: auto;
+  padding-inline: var(--mpl-gutter);
+}
+
+@media (min-width: 750px) {
+  .mpl__inner {
+    --mpl-gutter: 40px;
+  }
+}
+
+.mpl__sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Header ---------- */
+.mpl__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.mpl__titles {
+  min-width: 0;
+}
+
+.mpl__heading {
+  margin: 0;
+  color: inherit;
+}
+
+.mpl__subheading {
+  margin: 6px 0 0;
+  color: var(--mpl-muted);
+  max-width: 60ch;
+}
+
+.mpl__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.mpl__view-all {
+  /* 44px tall hit area (WCAG 2.2 target size / touch guidance) without changing the visual size */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 4px;
+  color: inherit;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.mpl__nav {
+  display: flex;
+  gap: 8px;
+}
+
+.mpl__nav[hidden] {
+  display: none;
+}
+
+.mpl__arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 44px; /* WCAG target size */
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--mpl-border);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.mpl__arrow:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.mpl__arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mpl__arrow:focus-visible,
+.mpl__track:focus-visible,
+.mpl-card__link:focus-visible,
+.mpl__view-all:focus-visible,
+.mpl__cta:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* ---------- Track (slider mode) ---------- */
+.mpl__track {
+  --mpl-visible: var(--mpl-cols, 4);
+
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--mpl-visible) - 1) * var(--mpl-gap, 16px)) / var(--mpl-visible));
+  gap: var(--mpl-gap, 16px);
+  margin: 0;
+  padding: 0 0 4px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mpl__track::-webkit-scrollbar {
+  display: none;
+}
+
+.mpl__slide {
+  /*
+    Containing block for absolutely positioned descendants (e.g. the
+    visually-hidden "Sale price" labels). Without it they resolve against the
+    viewport, escape the scroll track's clipping and cause page-level
+    horizontal overflow when cards are scrolled out of view.
+  */
+  position: relative;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+@media (max-width: 989px) {
+  .mpl__track {
+    --mpl-visible: var(--mpl-cols-tablet, 3);
+  }
+}
+
+@media (max-width: 749px) {
+  .mpl__track {
+    grid-auto-columns: var(--mpl-mobile-width, 85%);
+  }
+  /* Touch users swipe; arrows stay available but compact. */
+  .mpl__arrow {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ---------- Grid mode (slider disabled) ---------- */
+.mpl--grid .mpl__track {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-template-columns: repeat(var(--mpl-cols, 4), minmax(0, 1fr));
+  overflow: visible;
+  scroll-snap-type: none;
+}
+
+@media (max-width: 989px) {
+  .mpl--grid .mpl__track {
+    grid-template-columns: repeat(var(--mpl-cols-tablet, 3), minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 749px) {
+  .mpl--grid .mpl__track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mpl__track {
+    scroll-behavior: auto;
+  }
+  .mpl-card__img {
+    transition: none !important;
+  }
+}
+
+/* ---------- Card ---------- */
+.mpl-card {
+  height: 100%;
+}
+
+.mpl-card__link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--mpl-radius);
+}
+
+.mpl-card__media {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--mpl-radius);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  aspect-ratio: 1 / 1;
+}
+
+.mpl-card__media--portrait {
+  aspect-ratio: 4 / 5;
+}
+
+.mpl-card__media--landscape {
+  aspect-ratio: 4 / 3;
+}
+
+.mpl-card__img,
+.mpl-card__placeholder {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.mpl-card__link:hover .mpl-card__img {
+  transform: scale(1.03);
+}
+
+.mpl-card__noimage {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 2.5rem;
+  font-weight: 600;
+  color: var(--mpl-muted);
+}
+
+.mpl-card__badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  background: #fff;
+  color: #1a1a1a;
+}
+
+/*
+  Badge positions are fixed by type (not by render order):
+  status badges (Sale / Sold out) top-left, metafield badges bottom-left.
+*/
+.mpl-card__badge--meta {
+  top: auto;
+  bottom: 10px;
+}
+
+.mpl-card__badge--sale {
+  background: #b42318;
+  color: #fff;
+}
+
+.mpl-card__badge--muted {
+  background: #1a1a1a;
+  color: #fff;
+}
+
+.mpl-card__body {
+  padding: 12px 2px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mpl-card__meta {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--mpl-muted);
+}
+
+.mpl-card__title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+.mpl-card__price {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.mpl-card__price-compare {
+  color: var(--mpl-muted);
+  font-size: 0.875em;
+}
+
+.mpl-card__text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--mpl-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mpl-card--placeholder .mpl-card__title {
+  color: var(--mpl-muted);
+  font-size: 0.875rem;
+}
+
+/* ---------- Footer CTA ---------- */
+.mpl__footer {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.mpl__cta {
+  display: inline-block;
+  padding: 12px 28px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  color: inherit;
+  text-decoration: none;
+}
+
+.mpl__cta:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}

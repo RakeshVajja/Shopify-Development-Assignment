@@ -1,0 +1,13 @@
+{
+  "_comment": "Representative collections/create payload shape used for local tests. Not a captured delivery.",
+  "id": 9200000000001,
+  "handle": "bestsellers-local-test",
+  "title": "Bestsellers (local test fixture)",
+  "updated_at": "2026-11-28T10:05:00+05:30",
+  "body_html": "<p>Our most-loved coffee care essentials.</p>",
+  "published_at": null,
+  "sort_order": "best-selling",
+  "template_suffix": null,
+  "published_scope": "web",
+  "admin_graphql_api_id": "gid://shopify/Collection/9200000000001"
+}

@@ -1,0 +1,26 @@
+{
+  "name": "mcaffeine-shopify-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shopify product management API + centralized master activity logs (MCaffeine assignment)",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/index.js",
+    "test": "NODE_ENV=test node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
+    "webhooks:register": "node --disable-warning=ExperimentalWarning scripts/register-webhooks.js",
+    "webhooks:list": "node --disable-warning=ExperimentalWarning scripts/register-webhooks.js --list",
+    "snapshots:sync": "node --disable-warning=ExperimentalWarning scripts/sync-snapshots.js",
+    "metafields:setup": "node --disable-warning=ExperimentalWarning scripts/setup-metafields.js",
+    "deploy:simulate": "node --disable-warning=ExperimentalWarning scripts/simulate-deployment.js",
+    "webhook:test": "node --disable-warning=ExperimentalWarning scripts/send-test-webhook.js",
+    "shopify:check": "node --disable-warning=ExperimentalWarning scripts/check-connection.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

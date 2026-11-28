@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Master Logs</title>
+  <link rel="stylesheet" href="css/dashboard.css">
+  <script src="js/dashboard.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__title">
+      <h1>Master Logs</h1>
+      <p class="muted">Centralized activity across connected Shopify stores · times shown in IST (Asia/Kolkata)</p>
+    </div>
+    <div class="topbar__controls">
+      <label class="toggle"><input type="checkbox" id="autoRefresh"> Auto-refresh (15s)</label>
+      <button type="button" class="btn btn--ghost btn--small" id="themeToggle" aria-pressed="false">Dark mode</button>
+      <button type="button" class="btn btn--ghost" id="tokenButton" hidden>Access token</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="cards" id="summary" aria-label="Summary">
+      <div class="card"><span class="card__label">Total activities</span><span class="card__value" data-key="total">–</span></div>
+      <div class="card"><span class="card__label">Product changes</span><span class="card__value" data-key="products">–</span></div>
+      <div class="card"><span class="card__label">Collection changes</span><span class="card__value" data-key="collections">–</span></div>
+      <div class="card"><span class="card__label">Theme / code</span><span class="card__value" data-key="themes_code">–</span></div>
+      <div class="card card--warn"><span class="card__label">Unknown actor</span><span class="card__value" data-key="unknown_actors">–</span></div>
+      <div class="card"><span class="card__label">With before/after</span><span class="card__value" data-key="with_diff">–</span></div>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" role="tab" class="tab is-active" aria-selected="true" data-tab="activities">Activities</button>
+      <button type="button" role="tab" class="tab" aria-selected="false" data-tab="deliveries">Webhook deliveries</button>
+    </nav>
+
+    <!-- Activities -->
+    <section id="tab-activities" class="panel" role="tabpanel">
+      <form id="filters" class="filters" autocomplete="off">
+        <label>Store
+          <select name="storeId" id="storeSelect"><option value="">All stores</option></select>
+        </label>
+        <label>From (IST)
+          <input type="datetime-local" name="from">
+        </label>
+        <label>To (IST)
+          <input type="datetime-local" name="to">
+        </label>
+        <label>Category
+          <select name="category" data-meta="categories"><option value="">All</option></select>
+        </label>
+        <label>Action
+          <select name="action" data-meta="actions"><option value="">All</option></select>
+        </label>
+        <label>Actor type
+          <select name="actorType" data-meta="actorTypes"><option value="">All</option></select>
+        </label>
+        <label class="filters__search">Search
+          <input type="search" name="q" placeholder="Resource name, resource ID or description">
+        </label>
+        <div class="filters__actions">
+          <button type="submit" class="btn">Apply</button>
+          <button type="reset" class="btn btn--ghost">Reset</button>
+        </div>
+      </form>
+
+      <div class="results-bar">
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+        <button type="button" class="btn btn--ghost btn--small" id="exportCsv" title="Download the activities matching the current filters">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="14" height="14"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Export CSV
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table" id="activityTable">
+          <thead>
+            <tr>
+              <th scope="col">Time (IST)</th>
+              <th scope="col">Store</th>
+              <th scope="col">Category / action</th>
+              <th scope="col">Resource</th>
+              <th scope="col">Description</th>
+              <th scope="col">Actor</th>
+              <th scope="col">Source</th>
+              <th scope="col">Changes</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="empty" id="emptyState" hidden>
+        <h2>No activity yet</h2>
+        <p>Change a product or collection in the connected Shopify store (or run <code>npm run deploy:simulate</code>). Events appear here once the webhook is delivered and processed.</p>
+      </div>
+
+      <div class="pager">
+        <button type="button" class="btn btn--ghost" id="prevPage">← Previous</button>
+        <span id="pageInfo" class="muted"></span>
+        <button type="button" class="btn btn--ghost" id="nextPage">Next →</button>
+        <label class="muted">Per page
+          <select id="pageSize"><option>10</option><option selected>25</option><option>50</option><option>100</option></select>
+        </label>
+      </div>
+    </section>
+
+    <!-- Deliveries -->
+    <section id="tab-deliveries" class="panel" role="tabpanel" hidden>
+      <p class="muted">Every inbound delivery is recorded before processing. Duplicates (same X-Shopify-Webhook-Id) are rejected by a unique constraint. Failed deliveries are retried with backoff and moved to DEAD_LETTER after 3 retries.</p>
+      <div class="table-wrap">
+        <table class="table" id="deliveryTable">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Received (IST)</th>
+              <th scope="col">Store</th>
+              <th scope="col">Topic</th>
+              <th scope="col">Delivery ID</th>
+              <th scope="col">Status</th>
+              <th scope="col">Retries</th>
+              <th scope="col">Error</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="detail" class="detail" aria-labelledby="detailTitle">
+    <div class="detail__head">
+      <h2 id="detailTitle">Activity</h2>
+      <button type="button" class="btn btn--ghost" id="closeDetail" aria-label="Close details">✕</button>
+    </div>
+    <div id="detailBody"></div>
+  </dialog>
+
+  <dialog id="tokenDialog" class="detail detail--small" aria-labelledby="tokenTitle">
+    <form method="dialog" id="tokenForm">
+      <h2 id="tokenTitle">Access token required</h2>
+      <p class="muted">Paste a token from DASHBOARD_ACCESS_TOKENS in backend/.env. The whole entry (<code>token:scope</code>) is fine; only the token part is sent. It is kept in this browser tab only.</p>
+      <p class="status is-error" id="tokenError" role="alert" hidden></p>
+      <label>Token <input type="password" id="tokenInput" autocomplete="off" required></label>
+      <div class="filters__actions"><button class="btn" value="save">Save</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

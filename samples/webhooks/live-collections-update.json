@@ -1,0 +1,13 @@
+{
+  "_comment": "Captured from a real Shopify collections/update delivery to the dev store on 2026-11-28 (API 2026-10). Contains no personal data; headers not included.",
+  "id": 514094137418,
+  "handle": "webhook-test-collection",
+  "title": "Webhook Test Collection (renamed)",
+  "updated_at": "2026-11-28T02:19:45-05:00",
+  "body_html": "<p>Created to verify collections/create delivery.</p>",
+  "published_at": null,
+  "sort_order": "alpha-asc",
+  "template_suffix": null,
+  "published_scope": "web",
+  "admin_graphql_api_id": "gid://shopify/Collection/514094137418"
+}

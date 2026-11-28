@@ -1,0 +1,76 @@
+{
+  "sections": {
+    "listing_products": {
+      "type": "multipurpose-listing",
+      "settings": {
+        "content_type": "products",
+        "heading": "Coffee care bestsellers",
+        "subheading": "Caffeinated skin and body care",
+        "products": [
+          "coffee-face-wash-deep-cleanse",
+          "coffee-body-scrub-exfoliating-polish",
+          "coffee-body-lotion-hydrating-care",
+          "coffee-shampoo-everyday-cleanse"
+        ],
+        "max_items": 8,
+        "items_desktop": 4,
+        "mobile_card_width": "85",
+        "card_gap": 16,
+        "enable_slider": true,
+        "show_arrows": true,
+        "show_view_all": true,
+        "cta_text": "Shop all",
+        "cta_url": "shopify://collections/all"
+      }
+    },
+    "listing_collections": {
+      "type": "multipurpose-listing",
+      "settings": {
+        "content_type": "collections",
+        "heading": "Shop by collection",
+        "collections": [
+          "bestsellers",
+          "frontpage"
+        ],
+        "items_desktop": 3,
+        "background_color": "#f5efe8",
+        "text_color": "#2b1d14"
+      }
+    },
+    "listing_articles": {
+      "type": "multipurpose-listing",
+      "settings": {
+        "content_type": "articles",
+        "heading": "From the journal",
+        "blog": "news",
+        "items_desktop": 3
+      }
+    },
+    "listing_pages": {
+      "type": "multipurpose-listing",
+      "settings": {
+        "content_type": "pages",
+        "heading": "Learn more",
+        "items_desktop": 3,
+        "enable_slider": false
+      },
+      "blocks": {
+        "page_contact": {
+          "type": "page",
+          "settings": {
+            "page": "contact"
+          }
+        }
+      },
+      "block_order": [
+        "page_contact"
+      ]
+    }
+  },
+  "order": [
+    "listing_products",
+    "listing_collections",
+    "listing_articles",
+    "listing_pages"
+  ]
+}

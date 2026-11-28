@@ -1,0 +1,232 @@
+/* MCaffeine brand hero – all selectors prefixed .mc-hero */
+
+.mc-hero {
+  --mc-gutter: 16px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: min(var(--mc-hero-min-h, 560px), 88vh);
+  overflow: hidden;
+  color: var(--mc-hero-fg, #f7efe6);
+  background: #2b1a10; /* shown while the photo loads */
+}
+
+/* ---------- Photo ---------- */
+.mc-hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+.mc-hero__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--mc-hero-focus, 70% 50%);
+  display: block;
+}
+
+/*
+  Coffee-toned shade: strongest behind the copy, fading out over the image so
+  the hands and beans stay visible.
+*/
+.mc-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(28 16 9 / calc(var(--mc-hero-shade, 0.7) + 0.15)) 0%,
+      rgb(28 16 9 / var(--mc-hero-shade, 0.7)) 38%,
+      rgb(28 16 9 / calc(var(--mc-hero-shade, 0.7) * 0.25)) 72%,
+      rgb(28 16 9 / 0) 100%
+    ),
+    linear-gradient(0deg, rgb(28 16 9 / 0.35) 0%, rgb(28 16 9 / 0) 40%);
+}
+
+.mc-hero--center::before {
+  background: rgb(28 16 9 / var(--mc-hero-shade, 0.7));
+}
+
+/* ---------- Copy ---------- */
+.mc-hero__inner {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(var(--normal-page-width, 1200px) + var(--mc-gutter) * 2);
+  margin-inline: auto;
+  padding: 56px var(--mc-gutter);
+}
+
+.mc-hero__copy {
+  max-width: 540px;
+}
+
+.mc-hero--center .mc-hero__copy {
+  margin-inline: auto;
+  text-align: center;
+}
+
+.mc-hero--center .mc-hero__actions {
+  justify-content: center;
+}
+
+.mc-hero__eyebrow {
+  margin: 0 0 14px;
+  font-size: 0.8125rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mc-hero-accent, #d9a066);
+  font-weight: 600;
+}
+
+.mc-hero__heading {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(2.4rem, 5.2vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 0.25);
+}
+
+.mc-hero__text {
+  margin: 20px 0 0;
+  max-width: 44ch;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  opacity: 0.9;
+}
+
+.mc-hero--center .mc-hero__text {
+  margin-inline: auto;
+}
+
+.mc-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.mc-hero__btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.mc-hero__btn--primary {
+  background: var(--mc-hero-accent, #d9a066);
+  color: #2b1a10;
+}
+
+.mc-hero__btn--secondary {
+  color: inherit;
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  background: rgb(28 16 9 / 0.2);
+  backdrop-filter: blur(2px);
+}
+
+.mc-hero__btn:hover {
+  transform: translateY(-1px);
+}
+
+.mc-hero__btn:focus-visible {
+  outline: 2px solid var(--mc-hero-accent, #d9a066);
+  outline-offset: 3px;
+}
+
+@media (min-width: 750px) {
+  .mc-hero {
+    --mc-gutter: 40px;
+  }
+  .mc-hero__inner {
+    padding-block: 80px;
+  }
+}
+
+/*
+  Desktop, left-aligned text: the photo occupies the right ~64% so the hands
+  sit beside the copy instead of behind it; the left side is solid coffee
+  brown that the gradient blends into the photo's edge.
+*/
+@media (min-width: 990px) {
+  .mc-hero--left {
+    background: #1c1009;
+  }
+  .mc-hero--left .mc-hero__media {
+    left: 36%;
+  }
+  .mc-hero--left .mc-hero__img {
+    object-position: var(--mc-hero-focus, 50% 50%);
+  }
+  .mc-hero--left::before {
+    background: linear-gradient(
+      90deg,
+      #1c1009 0%,
+      #1c1009 36%,
+      rgb(28 16 9 / calc(var(--mc-hero-shade, 0.7) * 0.85)) 46%,
+      rgb(28 16 9 / calc(var(--mc-hero-shade, 0.7) * 0.2)) 64%,
+      rgb(28 16 9 / 0) 80%
+    );
+  }
+}
+
+/*
+  990–1199px: the copy column is proportionally wider here, so start the
+  photo further right and narrow the copy to keep it off the hands.
+*/
+@media (min-width: 990px) and (max-width: 1199px) {
+  .mc-hero--left .mc-hero__media {
+    left: 46%;
+  }
+  .mc-hero--left::before {
+    background: linear-gradient(
+      90deg,
+      #1c1009 0%,
+      #1c1009 46%,
+      rgb(28 16 9 / calc(var(--mc-hero-shade, 0.7) * 0.85)) 54%,
+      rgb(28 16 9 / calc(var(--mc-hero-shade, 0.7) * 0.2)) 70%,
+      rgb(28 16 9 / 0) 84%
+    );
+  }
+  .mc-hero--left .mc-hero__copy {
+    max-width: 420px;
+  }
+}
+
+/* Mobile: copy sits at the bottom over a vertical shade; hands stay in frame above. */
+@media (max-width: 749px) {
+  .mc-hero {
+    align-items: end;
+    min-height: 600px;
+  }
+  .mc-hero::before {
+    background: linear-gradient(
+      0deg,
+      rgb(28 16 9 / 0.92) 0%,
+      rgb(28 16 9 / 0.78) 45%,
+      rgb(28 16 9 / 0.15) 80%,
+      rgb(28 16 9 / 0) 100%
+    );
+  }
+  .mc-hero__img {
+    object-position: 60% 30%;
+  }
+  .mc-hero__inner {
+    padding-block: 40px 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-hero__btn {
+    transition: none;
+  }
+}

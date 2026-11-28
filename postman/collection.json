@@ -1,0 +1,1013 @@
+{
+  "info": {
+    "name": "MCaffeine Shopify Assignment",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Part 2 product API + Part 3 Master Logs. Set baseUrl; enable the Authorization header and set token if DASHBOARD_ACCESS_TOKENS is configured. Webhook HMAC requests are signed by the pre-request script using clientSecret (local testing only)."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "variantId",
+      "value": ""
+    },
+    {
+      "key": "locationId",
+      "value": ""
+    },
+    {
+      "key": "storeId",
+      "value": "1"
+    },
+    {
+      "key": "shopDomain",
+      "value": "your-store.myshopify.com"
+    },
+    {
+      "key": "clientSecret",
+      "value": ""
+    },
+    {
+      "key": "cursor",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Part 2 – Products",
+      "item": [
+        {
+          "name": "List products (active)",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?limit=2&status=active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List products – next page",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?limit=2&status=active&after={{cursor}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "status",
+                  "value": "active"
+                },
+                {
+                  "key": "after",
+                  "value": "{{cursor}}"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "\"Set cursor from pageInfo.endCursor\""
+            }
+          }
+        },
+        {
+          "name": "List draft products",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?status=draft",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "draft"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get product",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Create product (single variant + inventory)",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Coffee Lip Scrub – API Test\",\n  \"descriptionHtml\": \"<p>Created through the assignment backend.</p>\",\n  \"vendor\": \"MCaffeine\",\n  \"productType\": \"Lip Care\",\n  \"tags\": [\n    \"coffee\",\n    \"api-test\"\n  ],\n  \"status\": \"DRAFT\",\n  \"variant\": {\n    \"price\": \"299.00\",\n    \"compareAtPrice\": \"349.00\",\n    \"sku\": \"MC-LIP-001\",\n    \"inventoryQuantity\": 25\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Create product (multiple variants)",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Coffee Body Wash – API Test\",\n  \"status\": \"DRAFT\",\n  \"options\": [\n    \"Size\"\n  ],\n  \"variants\": [\n    {\n      \"options\": {\n        \"Size\": \"100 ml\"\n      },\n      \"price\": \"249.00\",\n      \"sku\": \"MC-BW-100\",\n      \"inventoryQuantity\": 10\n    },\n    {\n      \"options\": {\n        \"Size\": \"250 ml\"\n      },\n      \"price\": \"449.00\",\n      \"sku\": \"MC-BW-250\",\n      \"inventoryQuantity\": 5\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Create product – validation error (422)",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"\",\n  \"variant\": {\n    \"price\": \"abc\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Update title + status",
+          "request": {
+            "method": "PUT",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Coffee Lip Scrub – API Test (renamed)\",\n  \"status\": \"DRAFT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Update variant price",
+          "request": {
+            "method": "PUT",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variants\": [\n    {\n      \"id\": \"{{variantId}}\",\n      \"price\": \"279.00\",\n      \"compareAtPrice\": \"349.00\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Set inventory at location",
+          "request": {
+            "method": "PUT",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inventory\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 40,\n      \"locationId\": \"{{locationId}}\"\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Set inventory with compare-and-set",
+          "request": {
+            "method": "PUT",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{productId}}"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inventory\": [\n    {\n      \"variantId\": \"{{variantId}}\",\n      \"quantity\": 30,\n      \"changeFromQuantity\": 40\n    }\n  ]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Part 3 – Stores",
+      "item": [
+        {
+          "name": "List stores",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/stores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stores"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Connect store",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/stores/connect",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "connect"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shopDomain\": \"{{shopDomain}}\",\n  \"tokenReference\": \"env:SHOPIFY\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Sync baseline snapshots",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/stores/{{storeId}}/sync-snapshots",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "{{storeId}}",
+                "sync-snapshots"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "List webhook subscriptions",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/stores/{{storeId}}/webhooks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "{{storeId}}",
+                "webhooks"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Register webhooks",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/stores/{{storeId}}/webhooks/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "{{storeId}}",
+                "webhooks",
+                "register"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"publicBaseUrl\": \"https://YOUR-TUNNEL.example\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Part 3 – Activities",
+      "item": [
+        {
+          "name": "List activities",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/activities?page=1&pageSize=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "25"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter: collections created",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/activities?category=COLLECTIONS&action=CREATED",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "COLLECTIONS"
+                },
+                {
+                  "key": "action",
+                  "value": "CREATED"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter: unknown actors",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/activities?actorType=UNKNOWN",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities"
+              ],
+              "query": [
+                {
+                  "key": "actorType",
+                  "value": "UNKNOWN"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter: time range (UTC)",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/activities?from=2026-11-28T00:00:00Z&to=2026-11-28T23:59:59Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-11-28T00:00:00Z"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-11-28T23:59:59Z"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/activities?q=Face%20Wash",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Face%20Wash"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Activity detail",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/activities/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities",
+                "1"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Summary",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/activities/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities",
+                "summary"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Export CSV",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/activities/export?category=PRODUCTS",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "activities",
+                "export"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "PRODUCTS"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Deliveries",
+          "request": {
+            "method": "GET",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/deliveries",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "deliveries"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "Retry delivery",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/deliveries/1/retry",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "deliveries",
+                "1",
+                "retry"
+              ],
+              "query": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Webhooks (local signed tests)",
+      "description": "Signed by the pre-request script with {{clientSecret}}. These are LOCAL TEST deliveries (payload has _local_test:true), not real Shopify events.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.request.body ? pm.request.body.raw : \"\";",
+              "const sig = CryptoJS.HmacSHA256(body, pm.variables.get(\"clientSecret\")).toString(CryptoJS.enc.Base64);",
+              "pm.request.headers.upsert({ key: \"X-Shopify-Hmac-Sha256\", value: sig });",
+              "pm.request.headers.upsert({ key: \"X-Shopify-Webhook-Id\", value: pm.variables.get(\"webhookId\") || (\"local-test-\" + Date.now()) });",
+              "pm.request.headers.upsert({ key: \"X-Shopify-Triggered-At\", value: new Date().toISOString() });"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "products/update (valid, local test)",
+          "request": {
+            "method": "POST",
+            "description": "Send twice with the same webhookId variable to see duplicate handling.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Topic",
+                "value": "products/update"
+              },
+              {
+                "key": "X-Shopify-Shop-Domain",
+                "value": "{{shopDomain}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/products-update",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "products-update"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"_local_test\": true,\n  \"id\": 9000000000001,\n  \"admin_graphql_api_id\": \"gid://shopify/Product/9000000000001\",\n  \"title\": \"Coffee Face Wash (local test fixture)\",\n  \"handle\": \"coffee-face-wash-local-test\",\n  \"status\": \"active\",\n  \"vendor\": \"MCaffeine\",\n  \"tags\": \"coffee\",\n  \"updated_at\": \"2026-11-28T10:00:00+05:30\",\n  \"variants\": [\n    {\n      \"id\": 9100000000001,\n      \"title\": \"Default Title\",\n      \"price\": \"349.00\",\n      \"compare_at_price\": null,\n      \"sku\": \"MC-FW-100\",\n      \"inventory_quantity\": 25\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "collections/create (valid, local test)",
+          "request": {
+            "method": "POST",
+            "description": "",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "disabled": true
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Shopify-Topic",
+                "value": "collections/create"
+              },
+              {
+                "key": "X-Shopify-Shop-Domain",
+                "value": "{{shopDomain}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/webhooks/shopify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "webhooks",
+                "shopify"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"_local_test\": true,\n  \"id\": 9200000000001,\n  \"title\": \"Bestsellers (local test fixture)\",\n  \"handle\": \"bestsellers-local-test\",\n  \"sort_order\": \"best-selling\",\n  \"updated_at\": \"2026-11-28T10:05:00+05:30\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

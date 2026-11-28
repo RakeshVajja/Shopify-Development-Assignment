@@ -1,0 +1,486 @@
+{%- comment -%}
+  Multipurpose listing section
+  --------------------------------------------------------------------------
+  Renders Products, Collections, Blog articles or Pages as a horizontally
+  scrollable carousel (or a static grid when the slider is disabled).
+
+  Resource pickers used (all supported theme input setting types):
+    - product_list     (limit 50)  -> products
+    - collection_list  (limit 50)  -> collections
+    - article_list     (limit 50)  -> hand-picked blog articles
+    - blog                          -> fallback: latest articles of one blog
+    - page (inside a "page" block)  -> pages. There is no `page_list` setting
+      type, so pages are added as repeatable blocks.
+
+  Every instance is self-contained: CSS custom properties are set on the
+  section wrapper and the JS custom element only queries inside itself, so the
+  section can be added any number of times on the same template.
+{%- endcomment -%}
+
+{{ 'multipurpose-listing.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'multipurpose-listing.js' | asset_url }}" defer="defer"></script>
+
+{%- liquid
+  assign content_type = section.settings.content_type
+  assign max_items = section.settings.max_items
+  assign items_desktop = section.settings.items_desktop
+  assign heading_id = 'MplHeading-' | append: section.id
+  assign track_id = 'MplTrack-' | append: section.id
+
+  # Resolve the "View all" destination per content type when the merchant has
+  # not provided an explicit URL.
+  assign view_all_url = section.settings.view_all_url
+  if view_all_url == blank
+    case content_type
+      when 'products'
+        assign view_all_url = routes.all_products_collection_url
+      when 'collections'
+        assign view_all_url = routes.collections_url
+      when 'articles'
+        if section.settings.blog != blank
+          assign view_all_url = section.settings.blog.url
+        elsif section.settings.articles != blank
+          assign view_all_url = section.settings.articles.first.blog.url
+        endif
+    endcase
+  endif
+
+  # Count renderable items up-front so an empty section can be hidden on the
+  # live storefront (but still shown with placeholders in the Theme Editor).
+  assign item_count = 0
+  case content_type
+    when 'products'
+      for product in section.settings.products
+        if product != blank and product.id != blank
+          assign item_count = item_count | plus: 1
+        endif
+      endfor
+    when 'collections'
+      for collection in section.settings.collections
+        if collection != blank and collection.id != blank
+          assign item_count = item_count | plus: 1
+        endif
+      endfor
+    when 'articles'
+      if section.settings.articles != blank
+        assign item_count = section.settings.articles.size
+      elsif section.settings.blog != blank
+        assign item_count = section.settings.blog.articles_count
+      endif
+    when 'pages'
+      for block in section.blocks
+        if block.type == 'page' and block.settings.page != blank
+          assign item_count = item_count | plus: 1
+        endif
+      endfor
+  endcase
+  if item_count > max_items
+    assign item_count = max_items
+  endif
+
+  assign mobile_width = section.settings.mobile_card_width | append: '%'
+  assign image_sizes = '(min-width: 990px) calc((100vw - 10rem) / ' | append: items_desktop | append: '), (min-width: 750px) calc((100vw - 6rem) / 3), ' | append: mobile_width
+-%}
+
+{%- if item_count > 0 or request.design_mode -%}
+  <section
+    class="mpl mpl--{{ content_type }}{% unless section.settings.enable_slider %} mpl--grid{% endunless %}"
+    aria-labelledby="{{ heading_id }}"
+    style="
+      --mpl-cols: {{ items_desktop }};
+      --mpl-cols-tablet: {{ items_desktop | at_most: 3 }};
+      --mpl-mobile-width: {{ section.settings.mobile_card_width }}%;
+      --mpl-gap: {{ section.settings.card_gap }}px;
+      --mpl-pad-top: {{ section.settings.padding_top }}px;
+      --mpl-pad-bottom: {{ section.settings.padding_bottom }}px;
+      {%- if section.settings.background_color != blank %} --mpl-bg: {{ section.settings.background_color }};{% endif -%}
+      {%- if section.settings.text_color != blank %} --mpl-fg: {{ section.settings.text_color }};{% endif -%}
+    "
+  >
+    <multipurpose-listing class="mpl__inner" data-slider="{{ section.settings.enable_slider }}">
+      <div class="mpl__header">
+        <div class="mpl__titles">
+          {%- if section.settings.heading != blank -%}
+            <h2 id="{{ heading_id }}" class="mpl__heading">{{ section.settings.heading | escape }}</h2>
+          {%- else -%}
+            {%- comment -%} Keep an accessible name for the landmark even without a visible heading. {%- endcomment -%}
+            <h2 id="{{ heading_id }}" class="visually-hidden mpl__sr-only">
+              {%- case content_type -%}
+                {%- when 'products' -%}Featured products
+                {%- when 'collections' -%}Featured collections
+                {%- when 'articles' -%}Latest articles
+                {%- when 'pages' -%}Featured pages
+              {%- endcase -%}
+            </h2>
+          {%- endif -%}
+          {%- if section.settings.subheading != blank -%}
+            <p class="mpl__subheading">{{ section.settings.subheading | escape }}</p>
+          {%- endif -%}
+        </div>
+
+        <div class="mpl__actions">
+          {%- if section.settings.show_view_all and view_all_url != blank -%}
+            <a class="mpl__view-all" href="{{ view_all_url }}">
+              View all<span class="mpl__sr-only">: {{ section.settings.heading | default: content_type | escape }}</span>
+            </a>
+          {%- endif -%}
+
+          {%- if section.settings.enable_slider and section.settings.show_arrows -%}
+            <div class="mpl__nav" data-mpl-nav hidden>
+              <button type="button" class="mpl__arrow" data-mpl-prev aria-controls="{{ track_id }}" aria-label="Scroll to previous items" disabled>
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button type="button" class="mpl__arrow" data-mpl-next aria-controls="{{ track_id }}" aria-label="Scroll to next items">
+                <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20"><path d="M9 18l6-6-6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+          {%- endif -%}
+        </div>
+      </div>
+
+      <ul
+        id="{{ track_id }}"
+        class="mpl__track"
+        role="list"
+        data-mpl-track
+        {% if section.settings.enable_slider %}tabindex="0" aria-label="{{ section.settings.heading | default: content_type | escape }} – scrollable list, use arrow keys to scroll"{% endif %}
+      >
+        {%- assign rendered = 0 -%}
+        {%- case content_type -%}
+          {%- when 'products' -%}
+            {%- for product in section.settings.products -%}
+              {%- if rendered >= max_items -%}{%- break -%}{%- endif -%}
+              {%- comment -%} Skip deleted / unpublished products (blank or missing id on the storefront). {%- endcomment -%}
+              {%- if product == blank or product.id == blank -%}{%- continue -%}{%- endif -%}
+              {%- assign rendered = rendered | plus: 1 -%}
+              <li class="mpl__slide">
+                {%- render 'multipurpose-listing-card', type: 'product', resource: product, sizes: image_sizes, show_metafield: section.settings.show_metafield_badge, image_ratio: section.settings.image_ratio -%}
+              </li>
+            {%- endfor -%}
+
+          {%- when 'collections' -%}
+            {%- for collection in section.settings.collections -%}
+              {%- if rendered >= max_items -%}{%- break -%}{%- endif -%}
+              {%- if collection == blank or collection.id == blank -%}{%- continue -%}{%- endif -%}
+              {%- assign rendered = rendered | plus: 1 -%}
+              <li class="mpl__slide">
+                {%- render 'multipurpose-listing-card', type: 'collection', resource: collection, sizes: image_sizes, show_metafield: section.settings.show_metafield_badge, show_description: section.settings.show_description, image_ratio: section.settings.image_ratio -%}
+              </li>
+            {%- endfor -%}
+
+          {%- when 'articles' -%}
+            {%- if section.settings.articles != blank -%}
+              {%- assign article_source = section.settings.articles -%}
+            {%- elsif section.settings.blog != blank -%}
+              {%- assign article_source = section.settings.blog.articles -%}
+            {%- endif -%}
+            {%- for article in article_source limit: max_items -%}
+              {%- if article == blank -%}{%- continue -%}{%- endif -%}
+              {%- assign rendered = rendered | plus: 1 -%}
+              <li class="mpl__slide">
+                {%- render 'multipurpose-listing-card', type: 'article', resource: article, sizes: image_sizes, show_description: section.settings.show_description, image_ratio: section.settings.image_ratio -%}
+              </li>
+            {%- endfor -%}
+
+          {%- when 'pages' -%}
+            {%- for block in section.blocks -%}
+              {%- if rendered >= max_items -%}{%- break -%}{%- endif -%}
+              {%- if block.type != 'page' or block.settings.page == blank -%}{%- continue -%}{%- endif -%}
+              {%- assign rendered = rendered | plus: 1 -%}
+              <li class="mpl__slide" {{ block.shopify_attributes }}>
+                {%- render 'multipurpose-listing-card', type: 'page', resource: block.settings.page, image: block.settings.image, description_override: block.settings.description, sizes: image_sizes, show_description: section.settings.show_description, image_ratio: section.settings.image_ratio -%}
+              </li>
+            {%- endfor -%}
+        {%- endcase -%}
+
+        {%- comment -%} Theme Editor only: placeholder cards so an unconfigured section is visible and editable. {%- endcomment -%}
+        {%- if rendered == 0 and request.design_mode -%}
+          {%- for i in (1..items_desktop) -%}
+            <li class="mpl__slide">
+              <div class="mpl-card mpl-card--placeholder">
+                <div class="mpl-card__media mpl-card__media--{{ section.settings.image_ratio }}">
+                  {%- if content_type == 'collections' -%}
+                    {{ 'collection-1' | placeholder_svg_tag: 'mpl-card__placeholder' }}
+                  {%- else -%}
+                    {{ 'product-1' | placeholder_svg_tag: 'mpl-card__placeholder' }}
+                  {%- endif -%}
+                </div>
+                <div class="mpl-card__body">
+                  <p class="mpl-card__title">Select {{ content_type }} in the section settings</p>
+                </div>
+              </div>
+            </li>
+          {%- endfor -%}
+        {%- endif -%}
+      </ul>
+
+      {%- if section.settings.cta_text != blank and section.settings.cta_url != blank -%}
+        <div class="mpl__footer">
+          <a class="mpl__cta" href="{{ section.settings.cta_url }}">{{ section.settings.cta_text | escape }}</a>
+        </div>
+      {%- endif -%}
+    </multipurpose-listing>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Multipurpose listing",
+  "tag": "div",
+  "class": "section-multipurpose-listing",
+  "disabled_on": {
+    "groups": ["header", "footer"]
+  },
+  "max_blocks": 50,
+  "settings": [
+    {
+      "type": "header",
+      "content": "Content"
+    },
+    {
+      "type": "select",
+      "id": "content_type",
+      "label": "Content type",
+      "options": [
+        { "value": "products", "label": "Products" },
+        { "value": "collections", "label": "Collections" },
+        { "value": "articles", "label": "Blog articles" },
+        { "value": "pages", "label": "Pages" }
+      ],
+      "default": "products",
+      "info": "Pick the resources below for the selected type. For Pages, add \"Page\" blocks."
+    },
+    {
+      "type": "product_list",
+      "id": "products",
+      "label": "Products",
+      "limit": 50
+    },
+    {
+      "type": "collection_list",
+      "id": "collections",
+      "label": "Collections",
+      "limit": 50
+    },
+    {
+      "type": "article_list",
+      "id": "articles",
+      "label": "Blog articles",
+      "limit": 50,
+      "info": "Hand-pick articles. Leave empty to use the latest articles of the blog below."
+    },
+    {
+      "type": "blog",
+      "id": "blog",
+      "label": "Blog (fallback for articles)"
+    },
+    {
+      "type": "range",
+      "id": "max_items",
+      "label": "Maximum items",
+      "min": 1,
+      "max": 24,
+      "step": 1,
+      "default": 8
+    },
+    {
+      "type": "header",
+      "content": "Text"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Featured"
+    },
+    {
+      "type": "textarea",
+      "id": "subheading",
+      "label": "Subheading"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_description",
+      "label": "Show description / excerpt",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_metafield_badge",
+      "label": "Show metafield badge",
+      "info": "Products: custom.skin_type. Collections: custom.collection_label.",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "range",
+      "id": "items_desktop",
+      "label": "Items per row on desktop",
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "default": 4
+    },
+    {
+      "type": "select",
+      "id": "mobile_card_width",
+      "label": "Mobile items per view",
+      "options": [
+        { "value": "85", "label": "1 card (with peek)" },
+        { "value": "66", "label": "1.5 cards" },
+        { "value": "47", "label": "2 cards" }
+      ],
+      "default": "85"
+    },
+    {
+      "type": "range",
+      "id": "card_gap",
+      "label": "Card spacing",
+      "min": 0,
+      "max": 40,
+      "step": 2,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "select",
+      "id": "image_ratio",
+      "label": "Image ratio",
+      "options": [
+        { "value": "square", "label": "Square" },
+        { "value": "portrait", "label": "Portrait" },
+        { "value": "landscape", "label": "Landscape" }
+      ],
+      "default": "square"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top padding",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom padding",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "default": 36
+    },
+    {
+      "type": "header",
+      "content": "Slider"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_slider",
+      "label": "Enable slider",
+      "info": "When disabled, cards wrap into a grid.",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_arrows",
+      "label": "Show navigation arrows",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Background color"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text color"
+    },
+    {
+      "type": "header",
+      "content": "Links"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_view_all",
+      "label": "Show \"View all\" link",
+      "default": true
+    },
+    {
+      "type": "url",
+      "id": "view_all_url",
+      "label": "\"View all\" URL",
+      "info": "Optional. Defaults to all products, all collections or the blog."
+    },
+    {
+      "type": "text",
+      "id": "cta_text",
+      "label": "Button text"
+    },
+    {
+      "type": "url",
+      "id": "cta_url",
+      "label": "Button URL"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "page",
+      "name": "Page",
+      "settings": [
+        {
+          "type": "page",
+          "id": "page",
+          "label": "Page"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Card image",
+          "info": "Pages have no featured image in Shopify, so pick one here (optional)."
+        },
+        {
+          "type": "textarea",
+          "id": "description",
+          "label": "Description",
+          "info": "Optional. Defaults to an excerpt of the page content."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Multipurpose listing",
+      "category": "Collection",
+      "settings": {
+        "content_type": "products",
+        "heading": "Featured products"
+      }
+    },
+    {
+      "name": "Multipurpose listing – Pages",
+      "category": "Collection",
+      "settings": {
+        "content_type": "pages",
+        "heading": "Explore"
+      },
+      "blocks": [
+        { "type": "page" },
+        { "type": "page" },
+        { "type": "page" }
+      ]
+    }
+  ]
+}
+{% endschema %}

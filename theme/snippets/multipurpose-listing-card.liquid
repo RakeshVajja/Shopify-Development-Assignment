@@ -1,0 +1,115 @@
+{%- comment -%}
+  Card used by sections/multipurpose-listing.liquid
+
+  Accepts:
+    type                 {String}  'product' | 'collection' | 'article' | 'page'
+    resource             {Object}  The Liquid object for that type
+    sizes                {String}  `sizes` attribute for responsive images
+    image                {Image}   Optional image override (pages have no image)
+    description_override {String}  Optional text override (pages)
+    show_description     {Boolean} Show description / excerpt
+    show_metafield       {Boolean} Show custom.skin_type / custom.collection_label
+    image_ratio          {String}  'square' | 'portrait' | 'landscape'
+
+  Usage:
+    {% render 'multipurpose-listing-card', type: 'product', resource: product, sizes: sizes %}
+{%- endcomment -%}
+
+{%- liquid
+  assign card_image = blank
+  assign card_url = resource.url
+  assign card_title = resource.title
+  assign card_text = blank
+  assign badge = blank
+
+  case type
+    when 'product'
+      assign card_image = resource.featured_image
+      if show_metafield
+        assign badge = resource.metafields.custom.skin_type.value
+      endif
+    when 'collection'
+      # featured_image falls back to the first product image when the collection has none.
+      assign card_image = resource.featured_image
+      if show_description and resource.description != blank
+        assign card_text = resource.description | strip_html | truncatewords: 18
+      endif
+      if show_metafield
+        assign badge = resource.metafields.custom.collection_label.value
+      endif
+    when 'article'
+      assign card_image = resource.image
+      if show_description
+        assign card_text = resource.excerpt_or_content | strip_html | truncatewords: 22
+      endif
+    when 'page'
+      assign card_image = image
+      if show_description
+        if description_override != blank
+          assign card_text = description_override
+        elsif resource.content != blank
+          assign card_text = resource.content | strip_html | truncatewords: 20
+        endif
+      endif
+  endcase
+
+  assign image_alt = card_image.alt | default: card_title | escape
+-%}
+
+<article class="mpl-card mpl-card--{{ type }}">
+  <a class="mpl-card__link" href="{{ card_url }}">
+    <div class="mpl-card__media mpl-card__media--{{ image_ratio | default: 'square' }}">
+      {%- if card_image != blank -%}
+        {{
+          card_image
+          | image_url: width: 960
+          | image_tag:
+            loading: 'lazy',
+            widths: '240, 360, 480, 640, 800, 960',
+            sizes: sizes,
+            alt: image_alt,
+            class: 'mpl-card__img'
+        }}
+      {%- else -%}
+        {%- comment -%} Graceful fallback for resources without an image. Decorative, so hidden from AT. {%- endcomment -%}
+        <div class="mpl-card__noimage" aria-hidden="true">
+          <span>{{ card_title | slice: 0 | upcase }}</span>
+        </div>
+      {%- endif -%}
+
+      {%- if badge != blank -%}
+        <span class="mpl-card__badge mpl-card__badge--meta">{{ badge | escape }}</span>
+      {%- endif -%}
+      {%- if type == 'product' and resource.available == false -%}
+        <span class="mpl-card__badge mpl-card__badge--muted">Sold out</span>
+      {%- elsif type == 'product' and resource.compare_at_price > resource.price -%}
+        <span class="mpl-card__badge mpl-card__badge--sale">Sale</span>
+      {%- endif -%}
+    </div>
+
+    <div class="mpl-card__body">
+      {%- if type == 'article' and resource.published_at -%}
+        <p class="mpl-card__meta">{{ resource.published_at | time_tag: format: 'date' }}</p>
+      {%- endif -%}
+
+      <h3 class="mpl-card__title">{{ card_title | escape }}</h3>
+
+      {%- if type == 'product' -%}
+        <p class="mpl-card__price">
+          {%- if resource.compare_at_price > resource.price -%}
+            <span class="mpl__sr-only">Sale price</span>
+            <span class="mpl-card__price-current">{% if resource.price_varies %}From {% endif %}{{ resource.price | money }}</span>
+            <span class="mpl__sr-only">Regular price</span>
+            <s class="mpl-card__price-compare">{{ resource.compare_at_price | money }}</s>
+          {%- else -%}
+            <span class="mpl-card__price-current">{% if resource.price_varies %}From {% endif %}{{ resource.price | money }}</span>
+          {%- endif -%}
+        </p>
+      {%- endif -%}
+
+      {%- if card_text != blank -%}
+        <p class="mpl-card__text">{{ card_text | escape }}</p>
+      {%- endif -%}
+    </div>
+  </a>
+</article>

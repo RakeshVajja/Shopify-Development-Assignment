@@ -1,0 +1,131 @@
+{%- comment -%}
+  MCaffeine brand hero
+  Full-bleed lifestyle photo (coffee + human touch) with a coffee-toned shade
+  behind the copy so text stays readable.
+
+  Image source, in order:
+    1. section.settings.image (merchant upload via the Theme Editor), or
+    2. the bundled default theme assets mcaffeine-hero-bg(-1200).jpg
+       Photo: "Coffee beans on person's hands" by Nathan Dumlao, Unsplash
+       (https://unsplash.com/photos/edyXD3o5rYw), Unsplash License.
+
+  The heading is an h2: themes such as Horizon already output the page h1
+  (store name) on the home page.
+{%- endcomment -%}
+
+{{ 'mcaffeine-hero.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign heading_id = 'McHeroHeading-' | append: section.id
+  assign image = section.settings.image
+  assign alt = section.settings.image_alt | default: image.alt | default: 'Hands cupping freshly roasted coffee beans'
+-%}
+
+<section
+  class="mc-hero mc-hero--{{ section.settings.content_position }}"
+  aria-labelledby="{{ heading_id }}"
+  style="
+    --mc-hero-fg: {{ section.settings.text_color }};
+    --mc-hero-accent: {{ section.settings.accent_color }};
+    --mc-hero-shade: {{ section.settings.shade_opacity | divided_by: 100.0 }};
+    --mc-hero-min-h: {{ section.settings.min_height }}px;
+    --mc-hero-focus: {{ section.settings.focal_point }};
+  "
+>
+  <div class="mc-hero__media">
+    {%- if image != blank -%}
+      {{
+        image
+        | image_url: width: 2400
+        | image_tag:
+          loading: 'eager',
+          fetchpriority: 'high',
+          widths: '750, 1100, 1500, 1800, 2400',
+          sizes: '100vw',
+          alt: alt,
+          class: 'mc-hero__img'
+      }}
+    {%- else -%}
+      <img
+        class="mc-hero__img"
+        src="{{ 'mcaffeine-hero-bg.jpg' | asset_url }}"
+        srcset="{{ 'mcaffeine-hero-bg-1200.jpg' | asset_url }} 1200w, {{ 'mcaffeine-hero-bg.jpg' | asset_url }} 2400w"
+        sizes="100vw"
+        width="2400"
+        height="1600"
+        alt="{{ alt | escape }}"
+        loading="eager"
+        fetchpriority="high"
+      >
+    {%- endif -%}
+  </div>
+
+  <div class="mc-hero__inner">
+    <div class="mc-hero__copy">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="mc-hero__eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h2 id="{{ heading_id }}" class="mc-hero__heading">{{ section.settings.heading | escape }}</h2>
+      {%- if section.settings.text != blank -%}
+        <p class="mc-hero__text">{{ section.settings.text | escape }}</p>
+      {%- endif -%}
+      <div class="mc-hero__actions">
+        {%- if section.settings.primary_label != blank and section.settings.primary_url != blank -%}
+          <a class="mc-hero__btn mc-hero__btn--primary" href="{{ section.settings.primary_url }}">{{ section.settings.primary_label | escape }}</a>
+        {%- endif -%}
+        {%- if section.settings.secondary_label != blank and section.settings.secondary_url != blank -%}
+          <a class="mc-hero__btn mc-hero__btn--secondary" href="{{ section.settings.secondary_url }}">{{ section.settings.secondary_label | escape }}</a>
+        {%- endif -%}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "MCaffeine hero",
+  "tag": "div",
+  "class": "section-mcaffeine-hero",
+  "disabled_on": { "groups": ["header", "footer"] },
+  "settings": [
+    { "type": "header", "content": "Image" },
+    { "type": "image_picker", "id": "image", "label": "Background image", "info": "Optional. Defaults to the bundled coffee-beans-in-hands photo. Landscape, at least 2000px wide." },
+    { "type": "text", "id": "image_alt", "label": "Image alt text", "info": "Describe the image for screen readers." },
+    {
+      "type": "select",
+      "id": "focal_point",
+      "label": "Image focus",
+      "options": [
+        { "value": "50% 50%", "label": "Center" },
+        { "value": "70% 50%", "label": "Right" },
+        { "value": "30% 50%", "label": "Left" }
+      ],
+      "default": "50% 50%"
+    },
+    { "type": "range", "id": "shade_opacity", "label": "Text shade", "min": 0, "max": 90, "step": 5, "unit": "%", "default": 70 },
+    { "type": "range", "id": "min_height", "label": "Minimum height", "min": 360, "max": 800, "step": 20, "unit": "px", "default": 560 },
+    {
+      "type": "select",
+      "id": "content_position",
+      "label": "Text position",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" }
+      ],
+      "default": "left"
+    },
+    { "type": "header", "content": "Text" },
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Coffee-powered care" },
+    { "type": "text", "id": "heading", "label": "Heading", "default": "Caffeinate your everyday ritual" },
+    { "type": "textarea", "id": "text", "label": "Text", "default": "Face, body and hair care made with coffee – from a deep-cleansing face wash to an exfoliating body scrub." },
+    { "type": "text", "id": "primary_label", "label": "Primary button label", "default": "Shop bestsellers" },
+    { "type": "url", "id": "primary_url", "label": "Primary button link" },
+    { "type": "text", "id": "secondary_label", "label": "Secondary button label", "default": "Explore collections" },
+    { "type": "url", "id": "secondary_url", "label": "Secondary button link" },
+    { "type": "header", "content": "Colors" },
+    { "type": "color", "id": "text_color", "label": "Text", "default": "#f7efe6" },
+    { "type": "color", "id": "accent_color", "label": "Accent", "default": "#d9a066" }
+  ],
+  "presets": [{ "name": "MCaffeine hero", "category": "Banners" }]
+}
+{% endschema %}

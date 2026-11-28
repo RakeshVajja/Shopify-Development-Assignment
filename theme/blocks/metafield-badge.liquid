@@ -1,0 +1,73 @@
+{%- comment -%}
+  Metafield badge (theme block, for themes with theme blocks such as Horizon)
+
+  Shows "Label: value" as a pill only when the value is present, so products
+  without the metafield render nothing (no empty "Skin type:" label).
+
+  The value is a text setting meant to be connected to a dynamic source in
+  the Theme Editor, e.g. Product → Skin type, stored in the JSON template as
+  "{{ closest.product.metafields.custom.skin_type.value }}".
+{%- endcomment -%}
+
+{%- assign value = block.settings.value | strip -%}
+{%- if value != blank -%}
+  <p class="metafield-badge" {{ block.shopify_attributes }}>
+    {%- if block.settings.label != blank -%}
+      <span class="metafield-badge__label">{{ block.settings.label | escape }}:</span>
+    {%- endif -%}
+    <span class="metafield-badge__value">{{ value | escape }}</span>
+  </p>
+{%- endif -%}
+
+{% stylesheet %}
+  .metafield-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    margin: 0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  .metafield-badge__label {
+    opacity: 0.7;
+  }
+
+  .metafield-badge__value {
+    font-weight: 600;
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Metafield badge",
+  "tag": null,
+  "settings": [
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Label",
+      "default": "Skin type"
+    },
+    {
+      "type": "text",
+      "id": "value",
+      "label": "Value",
+      "info": "Connect a dynamic source, e.g. Product → Skin type (custom.skin_type)."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Metafield badge",
+      "settings": {
+        "label": "Skin type",
+        "value": "{{ closest.product.metafields.custom.skin_type.value }}"
+      }
+    }
+  ]
+}
+{% endschema %}

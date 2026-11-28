@@ -1,0 +1,29 @@
+# Secrets – never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local data
+backend/data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Dependencies / tooling
+node_modules/
+npm-debug.log*
+.DS_Store
+.shopify/
+coverage/
+
+# Local copy of the store theme (pulled with Shopify CLI; not part of the submission)
+store-theme/
+
+# Local theme testing 
+theme/dev-harness
+
+# AI coding assistant files
+.claude/
