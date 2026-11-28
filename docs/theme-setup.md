@@ -10,21 +10,26 @@
 | `theme/sections/mcaffeine-hero.liquid` + `theme/assets/mcaffeine-hero.css` + `theme/assets/mcaffeine-hero-bg(-1200).jpg` | Extra (not required by the brief): branded homepage hero replacing Horizon's generic placeholder banner. Full-bleed lifestyle photo (hands holding roasted coffee beans) with a coffee-toned shade behind the copy. On desktop the photo fills the right ~64% beside a solid brown text panel; on mobile the text sits over a bottom shade. An `image_picker` lets the merchant swap in their own photo; the bundled 2400px/1200px JPEGs are the default (`srcset`). Heading is an `h2` because Horizon already outputs the home-page `h1`. Photo: "Coffee beans on person's hands" by Nathan Dumlao, [Unsplash](https://unsplash.com/photos/coffee-beans-on-persons-hands-edyXD3o5rYw), Unsplash License (free commercial use, no attribution required; credited here anyway). |
 | `theme/blocks/metafield-badge.liquid` | Theme block (for theme-block themes like Horizon) that shows "Label: value" only when the value exists. Added to the product template's details with its value connected as a **dynamic source** to `{{ closest.product.metafields.custom.skin_type.value }}`, so Coffee Face Wash shows "Skin type: Oily" and other products show nothing. |
 | `theme/templates/page.multipurpose-demo.json` | Example JSON template with four instances (one per content type) |
-| `theme/dev-harness/` | **Local test harness only.** Static markup with dummy data, used to test CSS/JS without a store. Do not upload. |
+| `theme/templates/product.skin-type-demo.json` | Alternate product template: Horizon's product page plus a Multipurpose listing whose **Heading is a dynamic source** bound to `product.metafields.custom.skin_type`. Preview with `/products/<handle>?view=skin-type-demo`. |
+| `theme/templates/collection.label-demo.json` | Alternate collection template: Horizon's collection page plus a Multipurpose listing whose **Heading is a dynamic source** bound to `collection.metafields.custom.collection_label`. Preview with `/collections/<handle>?view=label-demo`. |
+
+The two `*-demo.json` templates reuse Horizon's own page sections (`product-information`, `main-collection`, …), so they are meant to be installed into a Horizon theme together with the files above. A local CSS/JS test harness (`theme/dev-harness/`) was used during development; it is gitignored and not part of the submission.
 
 ## Installing into the development store theme
 Requires Shopify CLI (`npm i -g @shopify/cli`) and a login as a staff member of the store.
 
 ```bash
 shopify theme pull --store mcaffeine-assignment-k40vjcgx.myshopify.com --path ./store-theme   # e.g. Dawn/Horizon copy
-cp theme/sections/multipurpose-listing.liquid store-theme/sections/
-cp theme/snippets/multipurpose-listing-card.liquid store-theme/snippets/
-cp theme/assets/multipurpose-listing.* store-theme/assets/
-cp theme/templates/page.multipurpose-demo.json store-theme/templates/
+cp theme/sections/*.liquid store-theme/sections/
+cp theme/snippets/*.liquid store-theme/snippets/
+cp theme/blocks/*.liquid store-theme/blocks/
+cp theme/assets/* store-theme/assets/
+cp theme/templates/*.json store-theme/templates/
 cd store-theme
 shopify theme check                      # lint
 shopify theme dev --store mcaffeine-assignment-k40vjcgx.myshopify.com    # live preview with hot reload
 shopify theme push --unpublished         # upload as a new unpublished theme
+shopify theme publish                    # make it the live theme when ready
 ```
 Then go to **Online Store → Themes → Customize → Add section → "Multipurpose listing"**. To see all four types on one page, create a page in Admin and choose the template `page.multipurpose-demo`.
 
@@ -82,28 +87,26 @@ In the Theme Editor, the database icon next to a text/heading setting connects i
 - One snippet for all card types. All selectors are prefixed (`.mpl`, `.mpl-card`). Configuration flows through CSS custom properties, not generated CSS. No global JS state; each instance cleans up in `disconnectedCallback`, so Theme Editor re-renders (`shopify:section:load`) do not leak listeners.
 
 ## Testing done (and not done)
-- **Done:** the local harness (`node theme/dev-harness/serve.js`) was checked in a browser at desktop width and at 375 px mobile emulation. Results: four instances on one page, the script loaded twice without errors, arrows disabled at start and end and enabled in between, each instance independent, no arrows when items fit, grid mode, missing-image fallback, focus hand-off, keyboard (Home / ArrowRight), mobile 85% card width with peek, and no page-level horizontal overflow.
-- **Done live on the store (2026-11-28).** The live theme is Horizon. A copy was pulled, the four files added, and four demo rows put on the copy's homepage. It was pushed as the **unpublished** theme "Horizon + Multipurpose listing" (id `190985666634`). The live theme is unchanged.
-  - `shopify theme check`: 0 issues in the section's files (7 pre-existing warnings in Horizon files).
-  - Preview: the products row shows the 4 real products with Shopify prices and images, and the `custom.skin_type` badge ("Oily") on Coffee Face Wash. Clicking next pages to the end; next is then disabled and previous enabled.
-  - The collections row shows "Home page" (image falls back to a product image). "Bestsellers" is hidden until it is made available on the Online Store channel, which demonstrates the unpublished-resource handling.
-  - The pages row shows Contact in grid mode. The articles row is hidden because the store has no blog posts (non-renderable content → nothing output on the storefront).
-  - Mobile (375 px): cards are 85% wide with a peek, there is no page overflow, and images are lazy with a Shopify CDN `srcset`.
+- **Done (local harness, development only):** the harness was checked in a browser at desktop width and at 375 px mobile emulation. Results: four instances on one page, the script loaded twice without errors, arrows disabled at start and end and enabled in between, each instance independent, no arrows when items fit, grid mode, missing-image fallback, focus hand-off, keyboard (Home / ArrowRight), mobile 85% card width with peek, and no page-level horizontal overflow.
+- **Done live on the store (2026-11-28).** A copy of Horizon was pulled, the files added, and the result pushed as **"Horizon + Multipurpose listing"** (id `190985666634`). After testing it was **published as the live theme**; the original Horizon theme (id `190982684746`) is kept unpublished as a fallback.
+  - `shopify theme check`: 0 issues in our files (7 pre-existing warnings in Horizon files).
+  - **Homepage:** MCaffeine hero → "Coffee care bestsellers" (4 products with ₹ prices, compare-at strike-through, Sale badges top-left and the "Oily" metafield badge bottom-left) → "Shop by collection" (Bestsellers with image, description and "Bestsellers" badge, plus "Home page") → "From the journal" (the News article with date, excerpt and image) → "Learn more" (Our Coffee Care Story, Why Coffee?, FAQs, Contact).
+  - **Header menu:** Home · Catalog · Contact · Our Story · Why Coffee? · FAQs. Each link opens its page.
+  - **Carousel:** next pages to the end, then next is disabled and previous enabled. With arrows off the track stays swipeable; with the slider off cards wrap into a grid.
+  - **Mobile (375 px):** cards are 85% wide with a peek, there is no page overflow, and images are lazy with a Shopify CDN `srcset`.
+  - **Bug found and fixed on the real store:** the visually-hidden "Sale price"/"Regular price" labels escaped the scroll track and widened the mobile page to 941 px once compare-at prices existed. Fixed with `position: relative` on `.mpl__slide`.
+  - **Theme Editor (tested on the unpublished theme before publishing, changes discarded):** the homepage listed 4 instances and a 5th was added via *Add section*; empty instances show placeholder cards; switching content type and picking a collection updated the preview live; slider and arrow toggles behaved as expected.
+  - **Dynamic sources:** on `product.skin-type-demo` the Heading shows the connected **"Skin type"** source and reads "Oily" on Coffee Face Wash; on `collection.label-demo` it shows **"Collection label"** and reads "Bestsellers". Resources without a value fall back to a hidden heading.
 - **Horizon compatibility fix:** Horizon has no `.page-width` class (it uses `.section.page-width-*` grids), so the section now uses its own container. That container picks up the theme's `--normal-page-width` when present, which keeps it portable between Dawn-style and Horizon-style themes.
-- Preview: `https://mcaffeine-assignment-k40vjcgx.myshopify.com?preview_theme_id=190985666634` (storefront password required). Editor: `/admin/themes/190985666634/editor`.
-- **Still for you to check in the Theme Editor:** changing every setting interactively, and adding the section a second time via "Add section". Both behaviours were verified in the harness, not in the editor UI.
+- Storefront: `https://mcaffeine-assignment-k40vjcgx.myshopify.com` (storefront password required while the store is password-protected). Editor: `/admin/themes/190985666634/editor`.
 
 ## UI/UX review fixes (ui-ux-pro-max checklist, 2026-11-28)
-Applied to the unpublished theme "Horizon + Multipurpose listing" after a review against the `nextlevelbuilder/ui-ux-pro-max-skill` checklist:
+Applied to "Horizon + Multipurpose listing" (before it was published) after a review against the `nextlevelbuilder/ui-ux-pro-max-skill` checklist:
 - Removed Horizon's default "Products" row from the homepage, because it showed the same 4 products as the multipurpose listing.
 - "View all" link: hit area increased from 22 px to 44 px tall (WCAG 2.2 target size), with no visual change.
 - Hero at 990–1199 px: the photo starts at 46% and the copy is narrowed, so the text no longer overlaps the hands.
 - Product page: skin-type metafield badge via the new theme block and a dynamic source.
 - Theme settings (store-specific, `config/settings_data.json`): body text raised from 14 px to 16 px.
 - Header group (store-specific): the generic "Welcome to our store" announcement was replaced.
-- **Still to do in Shopify Admin:**
-  - Store name. "mcaffeine-assignment" comes from Settings → General.
-  - Logo upload.
-  - Homepage meta description (Online Store → Preferences).
-  - Store currency (USD → INR if intended).
-  - Making "Bestsellers" available on the Online Store channel.
+- **Done afterwards in Shopify Admin:** store currency INR with `₹{{amount_no_decimals}}` formatting; Bestsellers made available on the Online Store; "Why Coffee?" and "FAQs" pages created; header menu links added.
+- **Still open (store settings):** store name ("mcaffeine-assignment", Settings → General), logo upload, homepage meta description (Online Store → Preferences).

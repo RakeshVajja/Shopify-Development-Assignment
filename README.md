@@ -10,7 +10,7 @@ One repository covers all three parts:
 
 Parts 2 and 3 share one service: the same Shopify client, the same HMAC verifier and the same ingestion pipeline. The Part 2 webhook endpoint feeds the Part 3 activity log.
 
-> **Verification status (2026-11-28):** the backend, webhooks and Master Logs were verified **live** against `mcaffeine-assignment-k40vjcgx.myshopify.com` through a cloudflared tunnel (✅ live). The theme section is rendered live in the unpublished theme "Horizon + Multipurpose listing" (see [docs/theme-setup.md](docs/theme-setup.md#testing-done-and-not-done)). See [Implemented vs. limitations](#implemented-vs-known-limitations).
+> **Verification status (2026-11-28):** the backend, webhooks and Master Logs were verified **live** against `mcaffeine-assignment-k40vjcgx.myshopify.com` through a cloudflared tunnel. The theme **"Horizon + Multipurpose listing" is published as the store's live theme** (the original Horizon theme is kept, unpublished, as a fallback). See [docs/theme-setup.md](docs/theme-setup.md#testing-done-and-not-done) and [Implemented vs. limitations](#implemented-vs-known-limitations).
 
 ---
 
@@ -24,8 +24,12 @@ Parts 2 and 3 share one service: the same Shopify client, the same HMAC verifier
 ## Repository layout
 ```
 theme/        sections/multipurpose-listing.liquid, snippets/multipurpose-listing-card.liquid,
-              assets/multipurpose-listing.{css,js}, templates/page.multipurpose-demo.json,
-              dev-harness/ (local CSS/JS test page with dummy data – not uploaded to Shopify)
+              assets/multipurpose-listing.{css,js}                 (the assignment section)
+              templates/page.multipurpose-demo.json                (all 4 content types on one page)
+              templates/product.skin-type-demo.json,
+              templates/collection.label-demo.json                 (metafield dynamic-source demos)
+              blocks/metafield-badge.liquid                        (skin-type badge on product pages)
+              sections/mcaffeine-hero.liquid, assets/mcaffeine-hero*.{css,jpg}  (homepage hero, extra)
 backend/      src/config        env + credential resolver (token_reference -> env vars)
               src/services      shopifyAuth (token manager), shopifyClient (GraphQL + retries),
                                 productService, storeService, activityService, snapshotService,
@@ -37,7 +41,7 @@ backend/      src/config        env + credential resolver (token_reference -> en
               public/           dashboard
               scripts/          check-connection, register-webhooks, sync-snapshots,
                                 setup-metafields, simulate-deployment, send-test-webhook
-              tests/            50 unit + HTTP integration tests (mocked Shopify)
+              tests/            66 unit + HTTP integration tests (mocked Shopify, in-memory DB)
 docs/         architecture.md, database-schema.md, platform-limitations.md, theme-setup.md, api.md
 postman/      collection.json
 samples/      webhook / deployment payload fixtures (illustrative, redacted)
@@ -106,13 +110,13 @@ npm run webhooks:register                         # creates PRODUCTS_UPDATE, COL
 npm run webhooks:list
 npm run snapshots:sync                            # baseline so the first update already shows before/after
 ```
-`products/update` goes to `/api/webhooks/products-update` (the Part 2 endpoint). The collection topics go to `/api/webhooks/shopify`. Re-run `webhooks:register` whenever the tunnel URL changes; stale subscriptions are removed. Shopify deletes API-created subscriptions after 8 failed deliveries.
+`products/update` goes to `/api/webhooks/products-update` (the Part 2 endpoint). The collection topics go to `/api/webhooks/shopify`. Re-run `webhooks:register` whenever the tunnel URL changes; stale subscriptions are removed. Shopify deletes API-created subscriptions after 8 failed deliveries. Free quick tunnels (`cloudflared tunnel --url http://localhost:3000`) get a new address on every restart and can expire, so after restarting the tunnel update `PUBLIC_BASE_URL` and run `npm run webhooks:register` again; changes made while it was down are captured later as one combined before/after diff.
 
 ### 7. Metafields and theme (Part 1)
 ```bash
 npm run metafields:setup    # custom.skin_type=Oily on Coffee Face Wash; custom.collection_label=Bestsellers on "Bestsellers"
 ```
-Then follow [docs/theme-setup.md](docs/theme-setup.md): pull the theme, copy the four files, then `shopify theme dev` / `theme push --unpublished`, and add the section in the Theme Editor.
+Then follow [docs/theme-setup.md](docs/theme-setup.md): pull the theme, copy the files from `theme/` into it, then `shopify theme dev` / `theme push --unpublished`, add the section in the Theme Editor, and publish when ready.
 
 ### 8. Generate demo activity
 - In Shopify Admin, edit a product (title, price, status). Create a collection and then rename it.
@@ -123,7 +127,8 @@ Then follow [docs/theme-setup.md](docs/theme-setup.md): pull the theme, copy the
 `http://localhost:3000/` shows:
 - Summary cards: total, products, collections, theme/code, unknown actor, with before/after.
 - Filters: store, IST date/time range (converted to UTC for the query), category, action, actor type, and search by resource name, ID/GID or description.
-- Pagination, CSV export of the filtered set, and auto-refresh.
+- A results bar ("Showing 1–25 of N activities · Last updated …") with **Export CSV** of the filtered set on the right; pagination and auto-refresh.
+- Light theme by default, with a **Dark mode** toggle in the header (remembered per browser).
 - Activity detail: field-level before/after table, attribution evidence, event vs. received time and the delivery IDs.
 - A "Webhook deliveries" tab with processing status, retries, errors and a Retry action for dead letters.
 
@@ -133,15 +138,17 @@ Unknown actors appear as **"Unknown / not supplied by event source"**. Simulated
 ```bash
 cd backend && npm test
 ```
-✅ **Last run: 55 tests, 55 passed, 0 failed.** Shopify is mocked; no network calls are made. Coverage:
+✅ **Last run: 66 tests, 66 passed, 0 failed (8 suites).** Shopify is mocked and an in-memory SQLite database is used, so no network calls are made and real Master Logs data is never touched. Coverage:
 - **Token manager:** caching, refresh margin, a single in-flight request, and no secret leakage in errors.
 - **GraphQL client:** `THROTTLED` backoff computed from `throttleStatus`, `429` + `Retry-After`, retries only for idempotent operations, 401 re-authentication, GraphQL errors, and `userErrors` → 422.
 - **Products API:** cursor and status filter forwarding, validation errors, the exact mutation sequence for create and update, location validation, `changeFromQuantity` always sent, `@idempotent` keys, and `PARTIAL_FAILURE`.
 - **Webhooks:** valid, tampered, wrong-key and missing HMAC; unknown shop; wrong topic; invalid payload; duplicate delivery; snapshot diff; out-of-order protection; collections create and update; app-instrumentation attribution; UTC storage; signed and unsigned deployment events.
 - **Activities API:** pagination, every filter, search (with LIKE escaping), detail view, summary, CSV, and tenant isolation (admin vs. store-scoped tokens, no secrets in responses).
+- **Webhook security** (`webhook-security.test.js`): HMAC over the exact raw bytes (a signature over re-serialized JSON is rejected), six invalid-signature variants, missing header, foreign shop, identical delivery twice, 5 concurrent identical deliveries, the database unique constraint itself, different webhook IDs with identical payloads, and JSON routes still parsing normally. Rejected requests write nothing.
+- **Actor attribution** (`actor.test.js`): Admin actions (`attributeToUser` + `attributeToApp` "Shopify Web") → STAFF, app actions → APP, no matching Event → UNKNOWN.
 
 ✅ **Manual browser checks (local):**
-- Theme harness at desktop width and at 375 px. Results: four instances on one page, the script included twice, arrow disabled states, focus hand-off, keyboard control, grid mode, missing images, and no page overflow.
+- Local theme harness (`theme/dev-harness/`, gitignored, not part of the submission) at desktop width and at 375 px. Results: four instances on one page, the script included twice, arrow disabled states, focus hand-off, keyboard control, grid mode, missing images, and no page overflow.
 - Dashboard against a scratch DB filled with locally signed test deliveries and a simulated deployment. Results: list, detail and diff, duplicate → `200 duplicate`, bad signature → `401`, and no CSP or console errors.
 
 ✅ **Live checks against the dev store (2026-11-28, API 2026-10):**
@@ -159,7 +166,21 @@ cd backend && npm test
 | Actor attribution | Price change through our API → APP (app instrumentation). Collection create → APP via **Shopify Events** ("MCaffeine Assignment Backend created a new collection"). Collection update → **UNKNOWN**, because Shopify writes no Event for updates. |
 | CI/CD | Simulated deployment accepted and labelled `[SIMULATED]` |
 
-Test data left in the store: 3 DRAFT products named "… – API Test …" and the collection "Webhook Test Collection (renamed)". Delete them when you no longer need them for the demo.
+The API test products ("… – API Test …") and "Webhook Test Collection (renamed)" were deleted after testing; their Master Logs history was kept.
+
+**Store state at submission:** currency **INR**, displayed as `₹{{amount_no_decimals}}` (e.g. ₹299 with ₹399 struck through).
+
+| Product | Price | Compare-at |
+|---|---:|---:|
+| Coffee Face Wash – Deep Cleanse | ₹299 | ₹399 |
+| Coffee Body Scrub – Exfoliating Polish | ₹399 | ₹549 |
+| Coffee Body Lotion – Hydrating Care | ₹449 | ₹599 |
+| Coffee Shampoo – Everyday Cleanse | ₹349 | ₹449 |
+
+- **Collections:** Bestsellers (all 4 products, image, `collection_label` = Bestsellers) and Shopify's default "Home page".
+- **Pages:** Our Coffee Care Story, Why Coffee?, FAQs and Contact.
+- **Blog:** News, with "5 Ways to Build a Refreshing Coffee-Inspired Body Care Routine".
+- **Header menu:** Home · Catalog · Contact · Our Story · Why Coffee? · FAQs.
 
 ## Supported event types (prototype)
 | Topic / source | Category | Action |
@@ -186,7 +207,8 @@ Test data left in the store: 3 DRAFT products named "… – API Test …" and t
 ## Implemented vs. known limitations
 | Item | Status |
 |---|---|
-| Section with 4 content types, all requested settings, carousel, a11y, multiple instances | ✅ live in unpublished theme "Horizon + Multipurpose listing" (products, collections, pages rows render; articles hidden because the store has no posts) · theme check 0 issues |
+| Section with 4 content types, all requested settings, carousel, a11y, multiple instances | ✅ live on the published theme "Horizon + Multipurpose listing": products, collections, articles and pages all render with real store data · Theme Editor tested (add twice, content type, slider/arrows) · theme check 0 issues |
+| Dynamic sources | ✅ `product.skin-type-demo` / `collection.label-demo` headings bound to `custom.skin_type` / `custom.collection_label`, verified in the Theme Editor and on the storefront |
 | Metafield definitions + values (`custom.skin_type`, `custom.collection_label`) | ✅ live |
 | Client-credentials token generation, cache, refresh | ✅ unit-tested + ✅ live |
 | GET/POST/PUT `/api/products` incl. variants, pricing, inventory at a location | ✅ tests + ✅ live |
@@ -199,7 +221,8 @@ Test data left in the store: 3 DRAFT products named "… – API Test …" and t
 | Multi-store data model, store-scoped access | ✅ tested with a second registered (not connected) store |
 | Pages/articles/discounts/themes/navigation/settings/staff/apps events | ❌ proposed only |
 
-## Screenshots / demo recording (to capture)
+## Screenshots / demo recording
+Screenshots and the screen recording are supplied separately (to be added under `docs/screenshots/`). They cover:
 1. Theme Editor: the section with each content type (products, collections, articles, pages) on desktop, plus mobile in the editor's mobile preview.
 2. `npm run shopify:check` output (token redacted by design).
 3. Postman: product list with cursor, create, update price and inventory.
